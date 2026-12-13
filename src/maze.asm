@@ -118,6 +118,9 @@ addmon  pshs    d
         ldb     mkind
         lslb
         ldd     b,u
+        pshs    x
+        lbsr    skscale         ; times the skill level's share
+        puls    x
         std     3,x             ; hp
         std     5,x             ; most hp
         lda     #$FF            ; carries nothing (yet)

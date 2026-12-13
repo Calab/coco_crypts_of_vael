@@ -293,9 +293,14 @@ placemons
         cmpa    #$FF
         beq     @boss
         sta     mkind
-        lda     ,x+
-        sta     pcnt
+        clra
+        ldb     ,x+
         stx     pip
+        lbsr    skscale         ; the skill level's share of the monsters (at least one)
+        tstb
+        bne     @cnt
+        incb
+@cnt    stb     pcnt
 @one    lda     #8
         lbsr    ifree
         bcs     @nofree

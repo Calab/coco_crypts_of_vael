@@ -599,7 +599,10 @@ mattack ldx     mp
         ldb     #30
         endc
         lbsr    rndab
-        sta     mdmg
+        tfr     a,b
+        clra
+        lbsr    skscale         ; the skill level's share of the blow
+        stb     mdmg
         clr     mblock
         tst     mrel
         bne     @dmg

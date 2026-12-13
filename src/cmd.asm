@@ -44,9 +44,12 @@ editkey cmpa    #KCR
         bne     @run            ; on the title an empty line means a random seed; after the end, nothing
         tstb
         bne     @keep
-        lda     vmode           ; empty on the help screen: put it away, as LOOK (Steve)
+        lda     vmode           ; empty on the pack view or the help screen: put it away, as LOOK (Steve)
         cmpa    #4
+        beq     @away
+        cmpa    #3
         bne     @again
+@away
         clr     ilen
         lda     #1
         sta     cmddirty
@@ -74,7 +77,12 @@ editkey cmpa    #KCR
 * overcmd: after the game ends only RESTART (or QUIT) does anything, as the reference
 overcmd lbsr    tokenize
         tst     ntok
-        beq     @ret
+        bne     @some
+        lda     vmode           ; empty on the pack view: back to the end screen, as LOOK
+        cmpa    #3
+        lbeq    c_look
+        rts
+@some
         clra
         ldu     #w_restart
         lbsr    tokfull
@@ -273,6 +281,8 @@ titlecmd
         clr     ,-u
         bra     @back
 @trimmed
+        tst     <tskill         ; the seed is in: this is the skill level
+        bne     @skill
         tst     ,x
         bne     @given
         lbsr    randseed
@@ -282,7 +292,8 @@ titlecmd
         std     seed
         ldd     pseed+2
         std     seed+2
-@go     lbra    newgame
+@go     lbra    skillask        ; now the skill level (the SEED command in play doesn't ask: it keeps it)
+@skill  lbra    skillans
 
 * ---- during play ----
 docmd   lbsr    tokenize
@@ -640,7 +651,7 @@ c_ascend
 c_pause lda     #1              ; "PAUSED" goes in the middle of the view (overlay)
         sta     paused
         sta     vdirty
-* depthseed: "DEPTH n   SEED n" as a message (shown on PAUSE, later on EXAMINE too)
+* depthseed: "DEPTH n" as a message (shown on PAUSE; the seed is on EXAMINE and the end screen)
 depthseed
         lbsr    mbstart
         ldx     #s_depth
@@ -648,13 +659,6 @@ depthseed
         clra
         ldb     mz_lvl
         lbsr    mbnum
-        ldx     #m_seedsp
-        lbsr    mbstr
-        ldd     seed
-        std     num32
-        ldd     seed+2
-        std     num32+2
-        lbsr    mbnum32
         lbra    mbsend
 
 c_quit  lda     #2              ; ask in the middle of the view (drawframe's overlay)
@@ -747,32 +751,6 @@ c_xdepth
 @bad    ldy     #m_xdepth
         lbra    msg
 
-c_xinfo lbsr    mbstart         ; AT x,y FACING dir. DRAW n/60 SEC.
-        ldx     #m_at
-        lbsr    mbstr
-        clra
-        ldb     px
-        lbsr    mbnum
-        ldx     #m_comma
-        lbsr    mbstr
-        clra
-        ldb     py
-        lbsr    mbnum
-        ldx     #m_facing
-        lbsr    mbstr
-        ldb     pdir
-        lda     #6
-        mul
-        addd    #dirname
-        tfr     d,x
-        lbsr    mbstr
-        ldx     #m_draw
-        lbsr    mbstr
-        ldd     lastdraw
-        lbsr    mbnum
-        ldx     #m_sixty
-        lbsr    mbstr
-        lbra    mbsend
         endc
 
 * meetmon: "YOU ARE FACE TO FACE WITH THE BONE HOUND!" (or "THE ... SLEEPS RIGHT HERE.") if a
@@ -1074,7 +1052,7 @@ endpanel
 @nh     clra
         ldb     <pmin
         lbsr    mbnum
-@sec    bsr     @colon
+@sec    lbsr    @colon
         ldb     <psec
         lbsr    @two
         ldx     #m_slain
@@ -1092,7 +1070,7 @@ endpanel
         lbsr    mbnum
         lda     #9
         lbsr    @send
-        lbsr    mbstart         ; DEPTH n   DEEPEST n   SEED n
+        lbsr    mbstart         ; DEPTH n   DEEPEST n
         ldx     #s_depth
         lbsr    mbstr
         clra
@@ -1103,18 +1081,24 @@ endpanel
         clra
         ldb     <deepest
         lbsr    mbnum
-        ldx     #m_seedsp
+        lda     #10
+        lbsr    @send
+        lbsr    mbstart         ; SEED n   EASY
+        ldx     #m_seedlbl
         lbsr    mbstr
         ldd     seed
         std     num32
         ldd     seed+2
         std     num32+2
         lbsr    mbnum32
-        lda     #10
+        ldx     #m_sp3
+        lbsr    mbstr
+        lbsr    mbskill
+        lda     #11
         lbsr    @send
         lda     #TXBLUE
         sta     textmask
-        lda     #12
+        lda     #13
         ldy     #e_restart
         lbra    center
 @send   ldu     mbp             ; the message being built, centred on row A

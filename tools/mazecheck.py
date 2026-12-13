@@ -49,7 +49,7 @@ def coco(seed):
                     '-D', 'SEEDVAL=%d' % seed, '--symbol-dump=' + symf, '-o', binf + '.raw', 'src/main.asm'],
                    cwd=ROOT, check=True)
     subprocess.run([sys.executable, os.path.join(HERE, 'relocate.py'), binf + '.raw', binf, binf + '.res',
-                    binf + '.ovl', os.path.join(BUILD, 'fx.dat')], check=True)
+                    binf + '.ovl'], check=True)
     dsk = os.path.join(BUILD, 'mazecheck.dsk')       # its own disk: the data file carries its code at $FC00
     subprocess.run([sys.executable, os.path.join(HERE, 'joindata.py'), binf + '.dat',
                     os.path.join(BUILD, 'data.dat'), binf + '.res', os.path.join(BUILD, 'sndbank.dat'),

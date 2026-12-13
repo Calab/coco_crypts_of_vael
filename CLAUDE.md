@@ -303,6 +303,24 @@ with CMOC is allowed for non-critical parts if it saves time. Line drawing and s
     then the one ahead, sleepers wake, damage + rank; kills give the death message, XP, +4 most health (to
     250), the loot dropped, and for the king the crown; GET on the crown wins. XXX kills the monster in
     your cell, ahead or beside you (test). XJUMP now also works on level 5 (to the king's cell).
+- **Skill levels (2026-12-13, Steve; branch `skill-levels`)**: EASY / NORMAL / HARD, asked on the title
+  right after the seed (message "EASY, NORMAL OR HARD?", command line hint "BLANK = NORMAL"; the answer's
+  first letter E / N / H, empty = NORMAL, anything else asks again: `skillask` / `skillans`, main.asm).
+  The SEED command in play keeps the level; QUIT and RESTART go to the title, which asks again.
+  - One multiplier, in sixteenths (`sktab`: normal 16, easy 13, hard 20; adjust later): `skscale`
+    (main.asm, `D × share / 16`, rounded; D under 3200) scales each group's monster count (at least 1;
+    `placemons`), each monster's health (`addmon`, all kinds, the king too) and each blow's damage (`mattack`,
+    before a shield's block). Normal is exactly ×1, so the maze, items and Normal's monsters are unchanged
+    (`make mazecheck` passes); the same seed and level give the same world each time, with the monsters
+    differing by skill (maze and items identical). Level 1: 10 monsters normal, 8 easy, 13 hard (hard was 19/16 at first: 12).
+    Monster speed, hit chance and the showcase are untouched.
+  - Variables `skill` (`$0D79`: 0 normal, 1 easy, 2 hard, so a cleared page means normal) and `tskill`
+    (`$0D7A`: the title is waiting for the answer). `mbskill` adds the name (NORMAL, EASY, HARD in `strings.asm`, in that order).
+  - Shown: status row 22 "RANK n  XP n  EASY" (always; normal reads NORM there, so it can't touch EXHAUSTED: Steve),
+    EXAMINE "SEED n   EASY", end screen row 11 (both say NORMAL in full).
+  - **Blank ENTER leaves the pack view and HELP** (the help already did): "LOOK TO RETURN" removed from both.
+    The map keeps LOOK TO CLOSE and ENTER repeating the last command (you can walk with a map open).
+  - `make keys` needs the skill answer as its second line: `KEYS="12345//M/…"` (empty = normal).
 - **Win and lose tunes (2026-11-19, for Steve to listen to)** (`src/tune.asm`, in the data bank;
   `tools/mktunes.py` → `build/tunes.asm`): the reference's `TUNES.death` (lament, 66 bpm, triangle +
   sine) and `playVictory` (two horns, drone, timpani at 120 bpm). Four voices mixed in software into the
@@ -359,8 +377,8 @@ with CMOC is allowed for non-critical parts if it saves time. Line drawing and s
     VAEL = 734810769 on both).
   - Text rows: 17–20 message log (word-wrapped at spaces; lines of the latest two messages green, older
     mid white, as the reference dims older ones), 21–22 status, 23 command line. Depth and seed are
-    **not** shown during play (Steve): PAUSE prints "DEPTH n   SEED n" after its message; EXAMINE
-    shows them too.
+    **not** shown during play (Steve): PAUSE prints "DEPTH n" after its message; the seed is on EXAMINE
+    and the end screen (the SEED command still says it).
     Text rows are drawn on both screen pages; `paintdirty` redraws what changed.
     Never blank a text row and then write on it: the shown page flashes. The status rows (21–22) are
     built in `SROW` (direct page `$0D80`–`$0DCF`, 80 bytes, filled before it's read; each cell's colour
@@ -372,23 +390,23 @@ with CMOC is allowed for non-critical parts if it saves time. Line drawing and s
     OVER questions are not logged but shown in the middle of the view while waiting for Y/N (`overlay`,
     as the reference's box: question, then "Y = …" and "N = …" stacked because one line won't fit).
     PAUSE likewise shows "PAUSED" / "ENTER ANY COMMAND TO RESUME" in the middle of the view instead of
-    logging "GAME PAUSED…" (the depth/seed line is still logged). The opening "MAZE SEED: n" drops
-    "(ENTER THIS SEED TO PLAY THE SAME MAZE)". The SEED command likewise just says "MAZE SEED: n"
+    logging "GAME PAUSED…" (the depth line is still logged). The opening "MAZE SEED: n" message is gone
+    (2026-12-13, Steve: EXAMINE and the end screen show it). The SEED command with no number says "MAZE SEED: n"
     (its "(TYPE SEED <NUMBER> TO START A NEW MAZE)" is dropped).
   - Seed 0's message (2026-11-20, agreed): "TEST MAZE: ONE OF EACH MONSTER SLEEPS ALONG THE PATH. STRIKE
-    ONE TO WAKE IT." (wraps as two lines), after MAZE SEED; text in bank `$3E` at `TESTMSG` `$DC00`
+    ONE TO WAKE IT." (wraps as two lines), after the opening messages; text in bank `$3E` at `TESTMSG` `$DC00`
     (`bank3e.asm`), copied into `mbuf` by `testmsg` (`cmd.asm`).
 - **HELP (2026-11-19, wording agreed 2026-11-20)** (`src/help.asm`, text `src/helptext.asm` in bank
   `$3E` at `HELPTAB` `$DD40`, via `src/bank3e.asm`): view mode 4, full screen like the maps (covers the
   log and status rows); LOOK, moving or turning closes it (as the pack view). One line per row: `{`
-  heading colour (mid white), `}` cyan from there (LOOK TO RETURN, Steve), `~` to column 24 for the note, `|` drawn as the font's BAR (Steve redrew it, 2026-11-19,
+  heading colour (mid white), `}` cyan from there (unused now: "LOOK TO RETURN" was removed 2026-12-13), `~` to column 24 for the note, `|` drawn as the font's BAR (Steve redrew it, 2026-11-19,
   so it no longer looks like an I). Notes cut to 16 letters and the footer to 3 lines: the shortenings are listed at the
   top of `helptext.asm`. Never mention REVEAL. (lwasm's raw output doesn't fill an `org` gap: pad
   with `fill`.)
 - **Title (2026-11-19, Steve):** "CRYPTS OF VAEL", then "BY STEVE NORTON AND CLAUDE AI" and "VERSION
-  1.1.1" in mid white (`s_credit`, `s_version` in `main.asm`). 0.1.0 was the first version; **1.0.0
+  1.2.0" in mid white (`s_credit`, `s_version` in `main.asm`). 0.1.0 was the first version; **1.0.0
   is the first release** (Steve, 2026-11-20). 1.1.0 (Steve, 2026-11-21): a small gameplay change (PULL takes the pack number). 1.1.1
-  (Steve, 2026-11-21): INVENTORY added. Bump it only when Steve asks.
+  (Steve, 2026-11-21): INVENTORY added. 1.2.0 (Steve, 2026-12-13): skill levels (EASY, NORMAL, HARD), blank ENTER leaves EXAMINE. Bump it only when Steve asks.
 - **Attack pictures (2026-11-19, for Steve to look at)** (`src/attack.asm`, data `src/fxpics.asm` +
   `src/fxid.inc` from `tools/mkfx.py`, run by `make shapes`, kept in `src/`): one frame each of the
   reference's `drawSwing` and `drawStrike`, worked out in Python in screen terms (the reference's view
@@ -468,8 +486,8 @@ with CMOC is allowed for non-critical parts if it saves time. Line drawing and s
   4–13 cleared and: row 5 "YOU HAVE PERISHED" (red) / "VICTORY" (mid white); row 7 "SLAIN BY THE …" /
   die's own message ("YOU DASH YOURSELF AGAINST THE STONE.", "YOUR HEART BURSTS FROM EXERTION.") / "THE
   EMBER CROWN IS YOURS"; row 9 "TIME m:ss (h:mm:ss)   FOES SLAIN n   RANK n"; row 10 "DEPTH n
-  DEEPEST n   SEED n" (the reference's "ON DEPTH n" moved here); row 12 "TYPE RESTART AND PRESS ENTER"
-  (mid white). Best times left out (agreed). Kept in the direct page: `psec`/`pmin`/`phour` (`playtick`
+  DEEPEST n" (the reference's "ON DEPTH n" moved here); row 11 "SEED n   EASY" (the skill level;
+  2026-12-13, Steve); row 13 "TYPE RESTART AND PRESS ENTER" (mid white), a blank row 12 above it. Best times left out (agreed). Kept in the direct page: `psec`/`pmin`/`phour` (`playtick`
   from `second`), `deepest` (`deepck` from `enterlevel`), `gwon` (`win`), `dwhy` (`die`'s Y; 0 = a
   monster's blow) and `dkind` (`mattack`); `endreset` (from `newplayer`) clears them.
 - **The disk (2026-11-20):** `make` builds `build/vael.dsk` and copies it to **`dist/crypts-of-vael.dsk`**,
@@ -529,9 +547,9 @@ with CMOC is allowed for non-critical parts if it saves time. Line drawing and s
     time).
   - `make keys` passes `SHOT_DEFS` on (it used to drop them). The key script sits in the fixed code
     (about 90 bytes free for it in a test build).
-  - `make keys KEYS="12345/M//T L/XINFO/"` types the keys instead of the keyboard (`/` = ENTER, `~` = wait
+  - `make keys KEYS="12345//M//T L/XINFO/"` types the keys instead of the keyboard (`/` = ENTER, `~` = wait
     one second of game time, e.g. to let a torch burn; long waits need `SHOT_SECS=` above 100; it starts
-    at the title, so the first line is the seed; build option `AUTOKEYS` via `build/autokeys.inc`) and
+    at the title, so the first line is the seed and the second the skill (E, N, H or empty); build option `AUTOKEYS` via `build/autokeys.inc`) and
     screenshots the screen when the keys run out. Use it to test commands headless.
   - Build options (`-D NAME[=value]`: `DEFS="..."` for `make` / `make run`, `SHOT_DEFS="..."` for `make shot`
     / `keys` / `walk`; after trying one with `make -B run DEFS=...`, `make -B` again for the release):
@@ -571,11 +589,11 @@ with CMOC is allowed for non-critical parts if it saves time. Line drawing and s
   | `$0000-$00FF` | low code (`low.asm`: `monletters` now): carried by the data file at offset `$0300` of `BANKSND` (`relocate.py`), copied down by `sndcopy` after the data file is read (Disk BASIC's DSKCON uses this page until then). Up to `lowcend` (`$00E4` now) | `$38` |
   | `$0100-$0BEF` | buffers that start empty: `grid`, `seen`, `nitems`+`items`, `logtxt`, `nmons`+`mons`, `sleeplog` (equates in `main.asm`; LOADM can't load here, so nothing that needs a value at load time) | `$38` |
   | `$0BF0-$0CFF` | stack, grows down from `$0D00` (the build errors if the buffers pass `$0C00`) | `$38` |
-  | `$0D00-$0DFF` | direct page variables (DP = `$0D`): lines `$0D00-$0D23`, sound `$0D40-$0D67`, main loop / flash / end screen / heartbeat `$0D68-$0D78`, `SROW` `$0D80-$0DCF`; free `$0D79-$0D7F`, `$0DD0-$0DFF` | `$38` |
-  | `$0E00-$3FFF` | fixed code and data, up to `progend` (`$3EAD` now, ~340 bytes left); the build errors past `$3FFF` (MAZETEST builds add ~180 bytes here) | `$38-$39` |
+  | `$0D00-$0DFF` | direct page variables (DP = `$0D`): lines `$0D00-$0D23`, sound `$0D40-$0D67`, main loop / flash / end screen / heartbeat `$0D68-$0D78`, skill `$0D79-$0D7A`, `SROW` `$0D80-$0DCF`; free `$0D7B-$0D7F`, `$0DD0-$0DFF` | `$38` |
+  | `$0E00-$3FFF` | fixed code and data, up to `progend` (`$3F0A` now, ~240 bytes left); the build errors past `$3FFF` (MAZETEST builds add ~180 bytes here) | `$38-$39` |
   | `$4000-$BFFF` | the screen page being drawn (`mappage`); while `mklevel` runs, `$8000-$9FFF` holds `BANKSND` (the level generator overlay, at `$8C00`) | `$30-$33` / `$34-$37` |
   | `$C000-$DFFF` | bank window: `BANKCOM` normally, `BANKSCR` while `mklevel` runs, `BANKLVL` / `BANKDAT` briefly, `BANKSND` inside the sound interrupt | `$3A` / `$3C` / `$3B` / `$3D` / `$3E` |
-  | `$E000-$FBFF` | high code: `rng`, `maze` (what play also uses), `cmd`, `map`, `attack` (up to `highend`, `$FB26` now, ~210 bytes left) | `$3F` |
+  | `$E000-$FBFF` | high code: `rng`, `maze` (what play also uses), `cmd`, `map`, `attack` (up to `highend`, `$FB56` now, ~170 bytes left) | `$3F` |
   | `$FC00-$FEED` | the sound engine and the monster cries (`sound.asm`, up to `sndres_end`, `$FEC7`; SOUND is in `cmd.asm`), copied up from the data file by `sndcopy` | `$3F` |
   | `$FEEE-$FFFF` | interrupt vectors (`$FEF4` FIRQ, `$FEF7` IRQ), I/O | `$3F` |
   - Common bank (`$3A`): font, `fontexp`, `tables.asm`, `strings.asm`, `status.asm`, and in test builds

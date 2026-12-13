@@ -271,7 +271,10 @@ paintcmd
         ldd     #(CMDROW<<8)|4
         lbsr    textpos
         ldy     #s_seedhint
-        lbsr    puts
+        tst     <tskill         ; (the title is asking the skill level, after the seed)
+        beq     @hint
+        ldy     #s_skillhint
+@hint   lbsr    puts
 @end    rts
 
 * Variables

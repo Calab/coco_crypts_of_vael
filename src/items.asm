@@ -932,15 +932,13 @@ packview
         ldd     seed+2
         std     num32+2
         lbsr    mbnum32
+        ldx     #m_sp3          ; SEED 12345   EASY
+        lbsr    mbstr
+        lbsr    mbskill
         ldu     mbp
         clr     ,u
         ldd     #(15<<8)|1
         ldy     #mbuf
-        lbsr    printat
-        lda     #TXCYAN         ; (Steve)
-        sta     textmask
-        ldd     #(16<<8)|1
-        ldy     #m_lookret
         lbra    printat
 
 * ---- status rows: hands, health and the heart ----
@@ -983,7 +981,15 @@ paintstat                       ; (built in SROW, then drawn a cell at a time: s
         lbsr    mbstr
         ldd     xp
         lbsr    mbnum
+        ldx     #m_sp2
+        lbsr    mbstr
+        lbsr    mbskill
+        tst     <skill          ; NORMAL is NORM here: it would touch EXHAUSTED (Steve)
+        bne     @sk
         ldu     mbp
+        leau    -2,u
+        stu     mbp
+@sk     ldu     mbp
         clr     ,u
         lda     #TXYELLOW
         sta     textmask

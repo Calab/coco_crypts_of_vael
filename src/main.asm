@@ -94,6 +94,8 @@ hbon    equ     $0D73           ; the heartbeat is going (heartbeat sets it; hbt
 hbflag  equ     $0D74           ; hbtick beat: the main loop shows the big heart
 hbnt    equ     $0D75           ; 2: when the next beat is due (ticks)
 hbper   equ     $0D77           ; 2: ticks between beats (heartbeat works it out)
+skill   equ     $0D79           ; the skill level: 0 normal, 1 easy, 2 hard (0 until chosen: irqinit clears it)
+tskill  equ     $0D7A           ; the title is waiting for the skill answer (titlecmd)
 
         org     $0E00
 
@@ -374,6 +376,7 @@ pbddr   fcb     0               ; PIA 1 port B direction as BASIC left it (for c
 
 * title: the static title screen; the command line takes a seed
 title   clr     gmode
+        clr     <tskill
         clr     vmode
         clr     pending
         clr     paused
@@ -402,6 +405,101 @@ title   clr     gmode
         lda     #13
         ldy     #s_version
         lbra    center
+
+* ---- the skill level (ours): easy, normal or hard, asked after the seed on the title ----
+* skillask: the seed is in; ask. skillans: X = the answer's text: E easy, N or nothing normal, H hard.
+skillask
+        lda     #1
+        sta     <tskill
+        ldy     #m_skillask
+        lbra    msg
+skillans
+        clra
+        ldb     ,x
+        beq     @set
+        cmpb    #'N
+        beq     @set
+        inca
+        cmpb    #'E
+        beq     @set
+        inca
+        cmpb    #'H
+        beq     @set
+        bra     skillask        ; none of those: ask again
+@set    sta     <skill
+        clr     <tskill
+        lbra    newgame
+
+* skscale: D = a number (under 3200): D * skill share / 16, rounded. Normal is 16/16 (unchanged), easy
+* 13/16, hard 20/16. Used for how many monsters, their health and their blows. Clobbers X, U.
+sktab   fcb     16,13,20
+skscale pshs    d
+        ldx     #sktab
+        ldb     <skill
+        ldb     b,x             ; B = the share
+        pshs    b               ; ,s share  1,s high  2,s low
+        lda     1,s
+        mul
+        tfr     b,a             ; (high * share) in the top byte
+        clrb
+        tfr     d,u
+        lda     2,s
+        ldb     ,s
+        mul
+        leau    d,u
+        tfr     u,d
+        addd    #8              ; round
+        lsra
+        rorb
+        lsra
+        rorb
+        lsra
+        rorb
+        lsra
+        rorb
+        leas    3,s
+        rts
+
+* mbskill: add the skill level's name (NORMAL, EASY or HARD) to the message being built
+mbskill ldx     #s_normal
+        ldb     <skill
+        beq     @go
+@next   tst     ,x+             ; on to the next name
+        bne     @next
+        decb
+        bne     @next
+@go     lbra    mbstr
+
+
+        ifdef   TESTCMDS
+* c_xinfo (test command XINFO; here in the fixed code: high code has no room for it)
+c_xinfo lbsr    mbstart         ; AT x,y FACING dir. DRAW n/60 SEC.
+        ldx     #m_at
+        lbsr    mbstr
+        clra
+        ldb     px
+        lbsr    mbnum
+        ldx     #m_comma
+        lbsr    mbstr
+        clra
+        ldb     py
+        lbsr    mbnum
+        ldx     #m_facing
+        lbsr    mbstr
+        ldb     pdir
+        lda     #6
+        mul
+        addd    #dirname
+        tfr     d,x
+        lbsr    mbstr
+        ldx     #m_draw
+        lbsr    mbstr
+        ldd     lastdraw
+        lbsr    mbnum
+        ldx     #m_sixty
+        lbsr    mbstr
+        lbra    mbsend
+        endc
 
 * newgame: start a game in the maze for seed
 newgame lda     #1
@@ -438,16 +536,7 @@ newgame lda     #1
         lbsr    msg
         ldy     #m_try
         lbsr    msg
-        lbsr    mbstart
-        ldx     #m_mazeseed
-        lbsr    mbstr
-        ldd     seed
-        std     num32
-        ldd     seed+2
-        std     num32+2
-        lbsr    mbnum32
-        lbsr    mbsend
-        lbsr    testmsg         ; seed 0: the test maze's message
+        lbsr    testmsg         ; seed 0: the test maze's message (the seed itself: EXAMINE, the end screen)
         lda     #1
         sta     cmddirty
         rts
@@ -865,7 +954,7 @@ askpal  fcb     $00             ; black and white: looks the same on either moni
 
 s_title fcn     "CRYPTS OF VAEL"
 s_credit fcn    "BY STEVE NORTON AND CLAUDE AI"
-s_version fcn   "VERSION 1.1.1" ; the game's version (semver: bump it only when Steve asks)
+s_version fcn   "VERSION 1.2.0" ; the game's version (semver: bump it only when Steve asks)
 s_ask1  fcn     "PRESS R FOR RGB MONITOR"
 s_ask2  fcn     "OR C FOR COMPOSITE"
 s_nodata fcn    "VAELDATA.DAT IS MISSING FROM THE DISK"

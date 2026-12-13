@@ -14,7 +14,7 @@
 #   make walk       walk WALK frames by the left-hand rule, print draw timings, save the last frame
 #   make mazecheck  compare mazes with the web version for SEEDS (needs gjs)
 #   make shapes     regenerate src/icons.asm and src/monsters.asm from the reference (needs gjs)
-#   make keys       type KEYS (e.g. KEYS="12345/M/T L/"; / = ENTER, ~ = wait a second) instead of
+#   make keys       type KEYS (e.g. KEYS="12345//M/T L/" - the seed, the skill (empty = normal), then commands; / = ENTER, ~ = wait a second) instead of
 #                   the keyboard, save the final screen -> $(SHOTDIR)/keys.png
 #   make tunes      the win and lose tunes as WAVs, played through the player's arithmetic
 #                   -> $(SHOTDIR)/tune-lose.wav, tune-win.wav

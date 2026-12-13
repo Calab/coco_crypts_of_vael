@@ -74,8 +74,8 @@ w_quit  fcn     "QUIT"
 
 * Status and command line
 s_depth fcn     "DEPTH "
-m_seedsp fcn    "   SEED "      ; (ours: PAUSE shows depth and seed)
 s_seedhint fcn  "SEED (BLANK = RANDOM)"
+s_skillhint fcn "BLANK = NORMAL"
 
 * Messages
 m_descend fcn   "YOU DESCEND INTO THE CRYPTS OF VAEL."
@@ -128,6 +128,7 @@ o_resume fcn    "ENTER ANY COMMAND TO RESUME"
 m_yourmap fcn   "YOUR MAP - DEPTH "
 m_fullmap fcn   "FULL MAZE - DEPTH "    ; (reference: "FULL MAZE (TEST VIEW) - DEPTH n"; shortened to fit the counts)
 m_sp3   fcn     "   "
+m_sp2   equ     m_sp3+1         ; (the last two of its three spaces)
 m_foes  fcn     " FOES  "
 m_itemsn fcn    " ITEMS"
 m_ldown fcn     "DOWN"          ; (ours: the map legend, left of the maze, with the marks; Steve)
@@ -231,7 +232,10 @@ m_dmg   fcn     ")   DMG +"
 m_dodge fcn     "   DODGE "
 m_pct   fcn     "%"
 m_seedlbl fcn   "SEED "
-m_lookret fcn   "LOOK TO RETURN" ; (ours: TYPE dropped, Steve)
+m_skillask fcn  "EASY, NORMAL OR HARD?"   ; (ours: asked after the seed)
+s_normal fcn    "NORMAL"            ; (these three in order: mbskill steps over them by skill 0-2)
+s_easy  fcn     "EASY"
+s_hard  fcn     "HARD"
 
 * Status rows (the reference's L: / R: and health)
 m_lcolon fcn    "L: "
